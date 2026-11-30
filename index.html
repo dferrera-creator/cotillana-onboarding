@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo Operativo Del Mar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the onboarding model drawn as an architectural elevation. Floors = lanes (each with its own pigment), bays = phases, columns = go/no-go gates, one marigold line = where we are today. */
+:root{
+  --vellum:#EDF0EE; --sheet:#FAFBFA; --ink:#0F2C3F; --ink-2:#47606F; --rule:#C7D1CE; --grid:rgba(15,44,63,.045);
+  --now:#E3A21A;
+  --l-ret:#A44A63; --l-cap:#6D4A7E; --l-com:#2C6E91; --l-ops:#3B8577; --l-adm:#5A6472;
+  --red:#B23A2E; --amber:#B9770C; --green:#2F7D55; --grey:#7B868D;
+  --serif:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --sans:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+html,body{margin:0;background:var(--vellum);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;color-scheme:light}
+body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(237,240,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.brand{font-family:var(--serif);font-size:22px;white-space:nowrap}
+.top nav{display:flex;gap:2px;overflow-x:auto;margin-left:auto}
+.top nav a{padding:7px 11px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.top nav a:hover{background:var(--sheet);color:var(--ink)}
+
+/* hero + status */
+.hero{display:grid;grid-template-columns:1fr;gap:36px;align-items:end;padding:40px 0 22px}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5.4vw,66px);line-height:1;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.hero p{margin:14px 0 0;color:var(--ink-2);max-width:56ch;font-size:16px}
+.switch{display:flex;flex-direction:column;gap:8px}
+.switch span{font-size:13px;color:var(--ink-2)}
+.seg{display:inline-flex;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;font:600 14px var(--sans);color:var(--ink-2);padding:9px 16px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.status{background:var(--ink);color:#fff;border-radius:14px;padding:22px 24px;display:grid;grid-template-columns:1.1fr 1.3fr 1.4fr;gap:26px;position:relative;overflow:hidden}
+.status::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--now)}
+.st-k{font-size:12px;color:#A9BCC7}
+.st-v{font-family:var(--serif);font-size:30px;line-height:1.1;margin-top:2px}
+.st-s{font-size:13px;color:#D4DEE3;margin-top:4px}
+.gauge{height:8px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:10px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--now);border-radius:4px;transition:width .5s}
+.todo{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.todo li{display:flex;gap:10px;font-size:14px;align-items:flex-start}
+.todo li::before{content:"";flex:none;width:14px;height:14px;border:2px solid var(--now);border-radius:3px;margin-top:3px}
+.flag{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--red);color:#fff}
+.flag.ok{background:rgba(255,255,255,.16)}
+
+/* sections */
+section.block{padding:54px 0 0}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.4vw,42px);line-height:1.05;margin:0;text-wrap:balance}
+.sh p{margin:6px 0 0;color:var(--ink-2);max-width:62ch}
+h3{font-size:16px;margin:0 0 8px}
+
+/* blueprint */
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:18px;position:relative}
+.scroller{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bp{position:relative;display:grid;grid-template-columns:172px repeat(4,minmax(200px,1fr));min-width:1010px}
+.bay-h{padding:0 14px 12px;border-bottom:2px solid var(--ink)}
+.bay-h b{font-family:var(--serif);font-weight:400;font-size:24px;display:block;line-height:1.1}
+.bay-h small{color:var(--ink-2);font-size:13px}
+.corner{border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;padding:0 10px 12px 0;font-size:12px;color:var(--ink-2)}
+.floor{display:flex;flex-direction:column;justify-content:center;padding:12px 14px;color:#fff;position:sticky;left:0;z-index:3;border-bottom:1px solid rgba(255,255,255,.35)}
+.floor b{font-size:14px;line-height:1.25}
+.floor small{font-size:12px;opacity:.85;margin-top:2px}
+.cell{padding:10px;border-bottom:1px solid var(--rule);border-right:2px solid var(--ink);display:flex;flex-direction:column;gap:6px;background:linear-gradient(90deg,var(--tint) 0 4px,transparent 4px)}
+.cell:last-child{border-right-width:2px}
+.it{position:relative;z-index:5;font-size:13px;line-height:1.35;padding:6px 9px 6px 10px;border-radius:6px;background:linear-gradient(var(--wash),var(--wash)),var(--sheet);color:var(--ink)}
+.na span{position:relative;z-index:5;background:var(--sheet);padding:4px 8px;border-radius:6px}
+.roof{grid-column:2/-1;border-bottom:1px solid var(--rule);border-right:2px solid var(--ink);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:linear-gradient(180deg,var(--wash),transparent)}
+.na{grid-column:2/-1;border-bottom:1px solid var(--rule);border-right:2px solid var(--ink);display:flex;align-items:center;padding:14px;font-size:14px;color:var(--ink-2);background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(109,74,126,.06) 10px 20px)}
+.rail{grid-column:2/-1;display:grid;grid-template-columns:repeat(4,1fr)}
+.gtag{display:flex;justify-content:flex-end;padding:10px 0 0}
+.gtag span{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;background:var(--sheet);padding:0 8px;transform:translateX(50%);white-space:nowrap}
+.gtag:last-child span{transform:none;padding-right:0}
+.gtag span::before{content:"";width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
+.gtag.next span::before{background:var(--now);box-shadow:0 0 0 3px rgba(227,162,26,.3)}
+.nowline{position:absolute;top:0;bottom:30px;width:0;border-left:3px solid var(--now);z-index:4;pointer-events:none;transition:left .5s}
+.nowline span{position:absolute;top:-30px;left:-1px;transform:translateX(-50%);background:var(--now);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.bp.has-now{margin-top:32px}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--ink-2)}
+.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.key .dia{width:10px;height:10px;transform:rotate(45deg);background:var(--ink);border-radius:0}
+.key .nl{width:3px;height:14px;background:var(--now);border-radius:0}
+
+/* lane color vars */
+.L-ret{--tint:var(--l-ret);--wash:rgba(164,74,99,.09)} .L-cap{--tint:var(--l-cap);--wash:rgba(109,74,126,.09)}
+.L-com{--tint:var(--l-com);--wash:rgba(44,110,145,.09)} .L-ops{--tint:var(--l-ops);--wash:rgba(59,133,119,.10)}
+.L-adm{--tint:var(--l-adm);--wash:rgba(90,100,114,.10)}
+.floor.L-ret{background:var(--l-ret)}.floor.L-cap{background:var(--l-cap)}.floor.L-com{background:var(--l-com)}.floor.L-ops{background:var(--l-ops)}.floor.L-adm{background:var(--l-adm)}
+
+/* owner GTM */
+.funnel{display:grid;grid-template-columns:repeat(8,minmax(110px,1fr));gap:0;min-width:900px}
+.stg{position:relative;padding:14px 14px 14px 24px;background:#E4EAE8;margin-right:-6px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.stg:nth-child(even){background:#D9E1DE}
+.stg:first-child{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);padding-left:16px;border-radius:10px 0 0 10px}
+.stg .n{font-family:var(--serif);font-size:30px;line-height:1}
+.stg .n.tbd{color:var(--grey);font-size:22px}
+.stg .l{font-size:12px;font-weight:600;margin-top:4px;line-height:1.25}
+.stg.on{background:var(--l-cap);color:#fff}
+.stg.on .n.tbd{color:#E6DCEB}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:18px;margin-top:18px}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:20px}
+.panel.accent{border-top:5px solid var(--l-cap)}
+.offer{background:var(--l-cap);color:#fff;border-radius:14px;padding:22px 24px}
+.offer h3{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1;margin:0 0 12px}
+.offer ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.offer li{display:flex;gap:10px;font-size:14px}
+.offer li::before{content:"";flex:none;width:8px;height:8px;margin-top:7px;background:var(--now);transform:rotate(45deg)}
+.offer .fine{font-size:12px;opacity:.8;margin-top:14px}
+ol.seq{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+ol.seq li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:14px}
+ol.seq li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+ol.seq li small{display:block;color:var(--ink-2)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:12px;color:var(--ink-2);font-weight:600;border-bottom:2px solid var(--ink)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2)}
+.field input{font:600 16px var(--sans);padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums;width:100%}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.res div{background:var(--vellum);border-radius:10px;padding:12px 14px}
+.res b{font-family:var(--serif);font-weight:400;font-size:32px;display:block;line-height:1.05;font-variant-numeric:tabular-nums}
+.res span{font-size:12px;color:var(--ink-2)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:10px;color:#fff;font-size:14px}
+.verdict b{font-size:15px}
+.note{font-size:12px;color:var(--ink-2);margin-top:10px}
+
+/* gates */
+.gates{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gate{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative}
+.gate .gh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gate .gid{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:26px}
+.gate .gid::before{content:"";width:14px;height:14px;background:var(--ink);transform:rotate(45deg)}
+.gate.next{border:2px solid var(--now)}
+.gate.next .gid::before{background:var(--now)}
+.gate h3{margin:0;font-size:15px}
+.chk{display:flex;gap:9px;font-size:13px;align-items:flex-start;cursor:pointer}
+.chk input{margin-top:2px;accent-color:var(--ink);width:16px;height:16px}
+.meter{height:6px;background:var(--vellum);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.gate.next .meter i{background:var(--now)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 input{font-size:13px;padding:7px 8px}
+button.act{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:600 13px var(--sans);cursor:pointer}
+button.act[disabled]{background:#A3B0B6;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.red{background:var(--red)}.amber{background:var(--amber)}.green{background:var(--green)}.grey{background:var(--grey)}
+.lanechip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.lanechip::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--tint)}
+tr.lr td:first-child{box-shadow:inset 4px 0 0 var(--tint)}
+.bar{height:5px;background:var(--vellum);border-radius:3px;margin-top:6px;width:70px}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:3px}
+.out{background:var(--vellum);border-radius:10px;padding:12px 14px;font-size:13px;white-space:pre-wrap;max-height:240px;overflow:auto;margin-top:12px}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.tl li{padding-left:16px;border-left:3px solid var(--tint);font-size:14px}
+.tl li b{display:block}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.c{background:#DCE8E3;color:#22604B}.tag.p{background:#F6E7C5;color:#7A5308}
+footer{margin:60px 0 0;padding:18px 0 40px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr}
+  .status{grid-template-columns:1fr 1fr}.status .s3{grid-column:1/-1}
+  .grid2,.grid3,.tracks{grid-template-columns:1fr}
+  .gates{grid-template-columns:1fr 1fr}
+  .calc{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .status{grid-template-columns:1fr}
+  .gates{grid-template-columns:1fr}
+  .res{grid-template-columns:1fr}
+  .top nav{display:none}
+  .bp{grid-template-columns:132px repeat(4,minmax(190px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="brand">Del Mar Boutique</div>
+  <nav aria-label="Secciones">
+    <a href="#plano">Plano</a>
+    <a href="#gates">Gates</a>
+    <a href="#seguimiento">Seguimiento</a>
+    <a href="#cotillana">Pistas</a>
+  </nav>
+</div></div>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Cotillana: plan de incorporación a Del Mar</h1>
+      <p>Edificio de un solo propietario en Jardín de San Ignacio, Zapopan. Cuatro carriles de trabajo, cuatro fases y una aprobación firmada al final de cada una. La línea dorada marca dónde estamos hoy.</p>
+    </div>
+  </div>
+
+  <div class="status" aria-live="polite">
+    <div>
+      <div class="st-k">Dónde estamos</div>
+      <div class="st-v" id="sPhase"></div>
+      <div class="st-s" id="sPhaseSub"></div>
+    </div>
+    <div>
+      <div class="st-k">Siguiente gate</div>
+      <div class="st-v" id="sGate"></div>
+      <div class="st-s" id="sGateSub"></div>
+      <div class="gauge" aria-hidden="true"><i id="sGauge"></i></div>
+      <div class="st-s" id="sGaugeTxt"></div>
+      <span class="flag" id="sFlag"></span>
+    </div>
+    <div class="s3">
+      <div class="st-k">Lo que falta para pasarlo</div>
+      <ul class="todo" id="sTodo"></ul>
+    </div>
+  </div>
+
+  <!-- PLANO -->
+  <section class="block" id="plano">
+    <div class="sh">
+      <div>
+        <h2>El plano completo</h2>
+        <p>Cada piso es un carril con su color, de la retención en el techo a la administración en el cimiento. Cada crujía es una fase. Las columnas con rombo son los gates: nada pasa a la siguiente fase sin firma.</p>
+      </div>
+    </div>
+    <div class="sheet">
+      <div class="scroller"><div class="bp has-now" id="bp"></div></div>
+      <div class="key">
+        <span><i class="nl"></i>Hoy</span>
+        <span><i class="dia"></i>Gate go/no-go con firma</span>
+        <span><i style="background:var(--l-ret)"></i>Retención</span>
+        <span><i style="background:var(--l-com)"></i>Comercial / GTM</span>
+        <span><i style="background:var(--l-ops)"></i>Operación</span>
+        <span><i style="background:var(--l-adm)"></i>Administración</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- GATES -->
+  <section class="block" id="gates">
+    <div class="sh"><div>
+      <h2>Gates: decidir con firma</h2>
+      <p>Un gate se firma cuando cada criterio está marcado y hay un aprobador con nombre y fecha. El gate dorado es el siguiente de Cotillana. Lo que marques aquí no se guarda.</p>
+    </div></div>
+    <div class="gates" id="gateCards"></div>
+  </section>
+
+  <!-- SEGUIMIENTO -->
+  <section class="block" id="seguimiento">
+    <div class="sh"><div>
+      <h2>Seguimiento</h2>
+      <p>Frentes de trabajo de Cotillana al 30 de noviembre de 2026. Los responsables marcados «por asignar» se confirman antes de compartir.</p>
+    </div></div>
+    <div class="panel">
+      <div class="scroller"><table id="tracker"><thead><tr><th>Frente de trabajo</th><th>Carril</th><th>Responsable</th><th>Estado</th><th>Avance</th><th>Siguiente hito</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+        <h3>Nota de los viernes para la propietaria</h3>
+        <p class="note" style="margin-top:0;font-size:13px">Sale de las mismas filas del seguimiento, para que la propietaria y el equipo nunca escuchen versiones distintas. La envía siempre la misma persona, con tres fotos.</p>
+        <button class="act" id="genNote" type="button">Generar nota</button>
+        <button class="act ghost" id="copyNote" type="button" disabled>Copiar nota</button>
+        <div class="out" id="noteOut">Pulsa «Generar nota» para ver el borrador.</div>
+    </div>
+  </section>
+
+  <!-- COTILLANA -->
+  <section class="block" id="cotillana">
+    <div class="sh"><div>
+      <h2>Dos pistas en paralelo</h2>
+      <p>Listados y unidad estándar avanzan al mismo tiempo y se unen en la aprobación del estándar. Condiciones de administración: 20% + USD 70 por unidad al mes.</p>
+    </div></div>
+    <div class="tracks">
+      <div class="panel L-com">
+        <h3>Pista A: listados</h3>
+        <ul class="tl">
+          <li><b>1 dic 2026: listados en vivo con fotos interinas <span class="tag c">Confirmado</span></b>Aprobación escrita de la propietaria antes de publicar; basta un mensaje.</li>
+          <li><b>Por definir: fotos profesionales <span class="tag p">Propuesta</span></b>Con fecha comprometida, el mismo día que el video de la unidad.</li>
+          <li><b>Primer trimestre 2027: primeros huéspedes <span class="tag c">Confirmado</span></b>Se reportan noches reservadas y tarifa promedio contra comparables, sin proyecciones.</li>
+        </ul>
+      </div>
+      <div class="panel L-ops">
+        <h3>Pista B: unidad estándar</h3>
+        <ul class="tl">
+          <li><b>Diciembre: construcción y equipamiento <span class="tag p">Propuesta</span></b>Fotos de antes y después contra la lista de pendientes.</li>
+          <li><b>5 días hábiles: aprobación del estándar <span class="tag p">Propuesta</span></b>Lista de artículos, costo por unidad y checklist de limpieza. Sin respuesta, queda aprobado.</li>
+          <li><b>Mediados de enero: ensayo general <span class="tag p">Propuesta</span></b>Limpieza cronometrada y check-in simulado.</li>
+          <li><b>Fin T1 a inicio T2 2027: terraza, jacuzzi, gimnasio y bar <span class="tag c">Confirmado</span></b></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Del Mar Boutique. Modelo operativo estándar para incorporar edificios completos. Los valores marcados como ejemplo o propuesta se confirman antes de compartirse con un cliente.</footer>
+</div>
+
+<script>
+(function(){
+  var PH=[['Fase 0','Preparación'],['Fase 1','Canales base y pruebas'],['Fase 2','Alcance y soft launch'],['Fase 3','Escala y gran apertura']];
+  var LANES=[
+    {k:'com',n:'Comercial / GTM',s:'Huéspedes y canales',c:[
+      ['Fotografía profesional','Títulos y descripciones','Revenue management: precios y comp set'],
+      ['Web directa','OTAs Big 4 con promociones','Google My Business','Inbound: correos','KANO 1'],
+      ['Redes sociales','Google Ads y Meta Ads','Afiliaciones con agencias de viaje','Siguientes 5 OTAs','KANO 2'],
+      ['Publicidad física','Resto de las OTAs','Contratos con el equipo','KANO 3']
+    ]},
+    {k:'ops',n:'Operación',s:'Edificio y servicio',c:[
+      ['Oficina concierge: mobiliario y uniformes','Definición de proveedores','Calendario de revisión de mantenimiento'],
+      ['Primer supply run','Auditorías y pruebas por unidad'],
+      ['Soft launch: amigos, familia y socios','Ajustes tras el soft launch'],
+      ['Gran apertura','SLAs de servicio y mantenimiento']
+    ]},
+    {k:'adm',n:'Administración',s:'El cimiento',c:[
+      ['Contrato de colaboración firmado','Entidad legal definida'],
+      ['Contabilidad y cuentas bancarias','Seguro, HOA y políticas aprobadas'],
+      ['Facturación y cobranza','Presupuestos, caja chica e inventarios'],
+      ['Cierre mensual y pagos a propietarios','Reporte financiero al propietario']
+    ]}
+  ];
+  var RET=['Referidos','Valor que crece con los años','Webinars','Reportes al propietario','SLAs de comunicación y servicio'];
+  var GATES=[
+    {id:'G0',n:'Listo para publicar',ap:'Propietario y Project Manager',cr:['Fotos y descripciones aprobadas','Precios y comp set cargados','Contrato de colaboración firmado']},
+    {id:'G1',n:'Listo para auditar',ap:'Project Manager y Operación',cr:['Canales base activos','Cuentas bancarias abiertas','Proveedores definidos','Primer supply run entregado']},
+    {id:'G2',sh:'Soft launch',n:'Go/no-go soft launch',ap:'CEO / CGO',cr:['Revisiones de auditoría firmadas','Inspecciones por unidad cerradas','Luz e internet confirmados','Concierge y uniformes listos']},
+    {id:'G3',sh:'Gran apertura',n:'Go/no-go gran apertura',ap:'CEO / CGO y propietario',cr:['Resultados del soft launch revisados','Incidencias resueltas','Primer reporte a la propietaria enviado','Cobranza y pagos probados']}
+  ];
+  var PROJ={
+    cotillana:{phase:0,pos:.82,gate:0,phaseSub:'Preparación casi completa; listados en vivo el 1 de diciembre.',gateSub:'Aprueban: Rosy Ruiz Velasco y Project Manager. Fecha: 1 dic 2026.',done:1,flag:['A tiempo',true],cap:false,
+      todo:['Aprobación escrita de los listados con fotos interinas','Contrato de colaboración a partir de la plantilla ONB-A-08','Comp set de Cotillana en PriceLabs']}
+  };
+  var cur='cotillana';
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  function renderBP(){
+    var p=PROJ[cur],h='<div class="corner">Carril / fase</div>';
+    PH.forEach(function(x){h+='<div class="bay-h"><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'});
+    h+='<div class="floor L-ret"><b>Retención de propietarios</b><small>Siempre activa</small></div><div class="roof L-ret">'+RET.map(function(t){return '<div class="it">'+esc(t)+'</div>'}).join('')+'</div>';
+    LANES.forEach(function(l){
+      h+='<div class="floor L-'+l.k+'"><b>'+l.n+'</b><small>'+l.s+'</small></div>';
+      l.c.forEach(function(c){h+='<div class="cell L-'+l.k+'">'+c.map(function(t){return '<div class="it">'+esc(t)+'</div>'}).join('')+'</div>'});
+    });
+    h+='<div></div><div class="rail">'+GATES.map(function(g,i){return '<div class="gtag'+(i===p.gate?' next':'')+'"><span>'+g.id+' '+(g.sh||g.n)+'</span></div>'}).join('')+'</div>';
+    h+='<div class="nowline" id="nowline"><span>Hoy</span></div>';
+    var bp=document.getElementById('bp');bp.innerHTML=h;placeNow();
+  }
+  function placeNow(){
+    var p=PROJ[cur],bp=document.getElementById('bp'),heads=bp.querySelectorAll('.bay-h'),nl=document.getElementById('nowline');
+    if(!heads.length||!nl)return;var b=heads[p.phase];
+    nl.style.left=(b.offsetLeft+b.offsetWidth*p.pos)+'px';
+  }
+  window.addEventListener('resize',placeNow);
+
+  function renderStatus(){
+    var p=PROJ[cur],g=GATES[p.gate];
+    document.getElementById('sPhase').textContent=PH[p.phase][0]+': '+PH[p.phase][1];
+    document.getElementById('sPhaseSub').textContent=p.phaseSub;
+    document.getElementById('sGate').textContent=g.id+' '+g.n;
+    document.getElementById('sGateSub').textContent=p.gateSub;
+    var pct=Math.round(p.done/g.cr.length*100);
+    document.getElementById('sGauge').style.width=Math.max(pct,3)+'%';
+    document.getElementById('sGaugeTxt').textContent=p.done+' de '+g.cr.length+' criterios con firma';
+    var f=document.getElementById('sFlag');f.textContent=p.flag[0];f.className='flag'+(p.flag[1]?' ok':'');
+    document.getElementById('sTodo').innerHTML=p.todo.map(function(t){return '<li>'+esc(t)+'</li>'}).join('');
+  }
+
+  function renderGates(){
+    var p=PROJ[cur],h='';
+    GATES.forEach(function(g,i){
+      h+='<div class="gate'+(i===p.gate?' next':'')+'" data-g="'+g.id+'"><div class="gh"><span class="gid">'+g.id+'</span><span class="pill grey" data-st>Abierto</span></div><h3>'+g.n+'</h3>';
+      var pre=i===p.gate?p.done:0;h+='<div class="meter"><i style="width:'+(pre/g.cr.length*100)+'%"></i></div>';
+      g.cr.forEach(function(c,j){h+='<label class="chk"><input type="checkbox" data-c'+(j<pre?' checked':'')+'> <span>'+esc(c)+'</span></label>'});
+      h+='<div class="note" style="margin:0">Aprueba: '+g.ap+'</div>';
+      h+='<div class="row2"><div class="field"><label for="n'+g.id+'">Aprobador</label><input id="n'+g.id+'" type="text" data-n placeholder="Nombre"></div><div class="field"><label for="d'+g.id+'">Fecha</label><input id="d'+g.id+'" type="date" data-d></div></div>';
+      h+='<button type="button" class="act" data-sign disabled>Firmar '+g.id+'</button></div>';
+    });
+    document.getElementById('gateCards').innerHTML=h;
+  }
+  var gc=document.getElementById('gateCards');
+  gc.addEventListener('input',function(e){
+    var c=e.target.closest('.gate');if(!c)return;var btn=c.querySelector('[data-sign]');if(btn.getAttribute('data-done'))return;
+    var boxes=c.querySelectorAll('[data-c]'),n=[].filter.call(boxes,function(x){return x.checked}).length;
+    c.querySelector('.meter i').style.width=(n/boxes.length*100)+'%';
+    btn.disabled=!(n===boxes.length&&c.querySelector('[data-n]').value.trim()&&c.querySelector('[data-d]').value);
+  });
+  gc.addEventListener('click',function(e){
+    var b=e.target.closest('[data-sign]');if(!b||b.disabled)return;var c=b.closest('.gate');
+    var st=c.querySelector('[data-st]');st.className='pill green';st.textContent='Firmado';
+    b.setAttribute('data-done','1');b.disabled=true;b.textContent='Firmado por '+c.querySelector('[data-n]').value.trim();
+  });
+
+  var TRK=[
+    ['Listados en vivo con fotos interinas','com','Por asignar','in progress','n/d','1 dic 2026; aprobación escrita de Rosy antes de publicar'],
+    ['Comp set y precios en PriceLabs','com','David','in progress','n/d','Configurar el comp set de Cotillana y revisar precios de apertura'],
+    ['Contrato de colaboración','adm','David','in progress','n/d','Redacción a partir de la plantilla ONB-A-08'],
+    ['Unidad estándar: construcción y equipamiento','ops','Por asignar','dated','n/d','Diciembre (propuesta); fotos de antes y después'],
+    ['Terraza, jacuzzi, gimnasio y bar','ops','Por asignar','dated','n/d','Fin del primer trimestre a inicio del segundo de 2027'],
+    ['Nota de los viernes para la propietaria','ret','David','next','n/d','Primera nota el viernes 4 dic (propuesta)']
+  ];
+  var LN={com:'Comercial',ops:'Operación',adm:'Administración',ret:'Retención'};
+  var STAT={'in progress':['En curso','amber','En curso'],'dated':['Con fecha','grey','Siguiente'],'next':['Siguiente','grey','Siguiente'],'stalled':['Detenido','red','Bloqueado']};
+  function renderTracker(){
+    document.querySelector('#tracker tbody').innerHTML=TRK.map(function(r){
+      var s=STAT[r[3]],p=parseInt(r[4],10),bar=isNaN(p)?'':'<div class="bar"><i style="width:'+Math.max(p,2)+'%"></i></div>';
+      return '<tr class="lr L-'+r[1]+'"><td><b>'+esc(r[0])+'</b></td><td><span class="lanechip L-'+r[1]+'">'+LN[r[1]]+'</span></td><td>'+esc(r[2])+'</td><td><span class="pill '+s[1]+'">'+s[0]+'</span></td><td class="num">'+esc(r[4])+bar+'</td><td>'+esc(r[5])+'</td></tr>';
+    }).join('');
+  }
+  var noteText='';
+  document.getElementById('genNote').addEventListener('click',function(){
+    var G={'Bloqueado':[],'En curso':[],'Siguiente':[]};
+    TRK.forEach(function(r){G[STAT[r[3]][2]].push('- '+r[0]+': '+r[5])});
+    noteText='Nota del viernes\n\n';
+    [['Bloqueado','Bloqueado (con nueva fecha y solución)'],['En curso','En curso'],['Siguiente','Siguiente']].forEach(function(k){if(G[k[0]].length)noteText+=k[1]+'\n'+G[k[0]].join('\n')+'\n\n'});
+    noteText+='Adjunto tres fotos del avance de la semana.';
+    document.getElementById('noteOut').textContent=noteText;document.getElementById('copyNote').disabled=false;
+  });
+  document.getElementById('copyNote').addEventListener('click',function(){
+    var b=this;try{navigator.clipboard.writeText(noteText).then(function(){b.textContent='Nota copiada'},function(){b.textContent='Selecciona el texto y cópialo'})}catch(e){b.textContent='Selecciona el texto y cópialo'}
+  });
+
+  renderStatus();renderBP();renderGates();renderTracker();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(placeNow);
+})();
+</script>
+</body>
+</html>
